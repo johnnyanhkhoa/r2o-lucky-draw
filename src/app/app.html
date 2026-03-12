@@ -1,0 +1,102 @@
+<div class="page-wrapper">
+  <div class="bg-grid"></div>
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+  <div class="particles">
+    <span *ngFor="let p of range(15)" class="particle" [style.--i]="p+1"></span>
+  </div>
+
+  <div class="main-container">
+
+    <div class="logo-section">
+      <img src="logo.png" alt="Rent2Own" class="logo" width="340" />
+      <div class="anniversary-text">
+        <span class="star">✦</span>
+        10th Anniversary Staff Lucky Draw Program
+        <span class="star">✦</span>
+      </div>
+    </div>
+
+    <!-- Setup -->
+    <div class="card" *ngIf="isSetup()">
+      <div class="card-glow"></div>
+      <h2 class="card-title">Initialize Draw</h2>
+      <p class="card-subtitle">Enter the highest possible number</p>
+      <div class="input-group">
+        <input
+          type="number"
+          [ngModel]="endNumber()"
+          (ngModelChange)="endNumber.set($event)"
+          placeholder="e.g. 453"
+          class="number-input" min="1"
+          (keyup.enter)="setEndNumber()"
+        />
+        <button class="btn btn-primary" (click)="setEndNumber()" [disabled]="!endNumber()">
+          START <span class="btn-glow"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Draw -->
+    <div class="card" *ngIf="!isSetup()">
+      <div class="card-glow"></div>
+
+      <div class="digits-container">
+        <div class="digit-slot digit-slot--{{getDigitState(i)}}"
+             *ngFor="let d of displayDigits(); let i = index">
+          <div class="digit-inner">
+            <span class="digit-value">{{ d }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span *ngIf="currentIndex() === -1 && !isComplete()" class="status-text pulse">
+          ▶ Press ENTER to draw digit 1
+        </span>
+        <span *ngIf="isSpinning()" class="status-text spin-text">
+          ⟳ Drawing digit {{ currentIndex() + 1 }}...
+        </span>
+        <span *ngIf="!isSpinning() && currentIndex() >= 0 && currentIndex() < digitCount() - 1 && !isComplete()" class="status-text pulse">
+          ▶ Press ENTER for digit {{ currentIndex() + 2 }}
+        </span>
+        <span *ngIf="isComplete()" class="status-text winner-text">
+          🏆 Winner: #{{ displayDigits().join('') }}
+        </span>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-enter" (click)="pressEnter()"
+          [disabled]="isSpinning()">
+          <span *ngIf="!isComplete()">ENTER</span>
+          <span *ngIf="isComplete()">NEXT DRAW</span>
+          <span class="btn-glow"></span>
+        </button>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn btn-secondary" (click)="restart()">↺ Restart</button>
+        <button class="btn btn-danger" (click)="reset()">✕ Full Reset</button>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-section" *ngIf="history().length > 0">
+      <h3 class="history-title">— Draw History —</h3>
+      <div class="history-table-wrapper">
+        <table class="history-table">
+          <thead>
+            <tr><th>#</th><th>Number</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of history(); let i = index" [class.latest]="i === 0">
+              <td>{{ history().length - i }}</td>
+              <td class="number-cell">{{ item.number }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
