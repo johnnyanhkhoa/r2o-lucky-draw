@@ -484,3 +484,112 @@ body {
     text-shadow: 0 0 8px rgba(255,255,255,.4);
   }
 }
+/* ─── Draw card không có buttons ─── */
+.draw-card {
+  text-align: center;
+}
+
+.page-wrapper.is-drawing {
+  cursor: none;
+}
+
+/* ─── Winner Overlay ─── */
+.winner-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center,
+    rgba(0, 30, 60, 0.97) 0%,
+    rgba(2, 16, 32, 0.99) 100%
+  );
+  animation: overlayIn .5s cubic-bezier(.22,1,.36,1);
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; transform: scale(1.05); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.winner-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+
+.winner-label {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 900;
+  color: var(--gold);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 30px rgba(255,215,0,1),
+    0 0 60px rgba(255,215,0,.6),
+    0 0 100px rgba(255,215,0,.3);
+  animation: winnerPulse 1.2s ease-in-out infinite;
+}
+
+.winner-number {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(6rem, 20vw, 18rem);
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: .15em;
+  line-height: 1;
+  text-shadow:
+    0 0 40px rgba(255,255,255,1),
+    0 0 80px rgba(0,201,167,.8),
+    0 0 150px rgba(0,201,167,.4),
+    0 0 200px rgba(26,107,181,.3);
+  animation: numberGlow 1.5s ease-in-out infinite, numberIn .6s cubic-bezier(.22,1,.36,1);
+}
+
+@keyframes numberIn {
+  from { transform: scale(0.5) translateY(60px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes numberGlow {
+  0%, 100% {
+    text-shadow:
+      0 0 40px rgba(255,255,255,1),
+      0 0 80px rgba(0,201,167,.8),
+      0 0 150px rgba(0,201,167,.4);
+  }
+  50% {
+    text-shadow:
+      0 0 60px rgba(255,255,255,1),
+      0 0 120px rgba(0,201,167,1),
+      0 0 200px rgba(0,201,167,.6),
+      0 0 300px rgba(26,107,181,.4);
+  }
+}
+
+.winner-hint {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-weight: 600;
+  color: rgba(255,255,255,.4);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  animation: textPulse 1.5s ease-in-out infinite;
+}
+
+/* ─── Digit size lớn hơn cho LED screen ─── */
+.digit-inner {
+  width: clamp(80px, 12vw, 180px);
+  height: clamp(100px, 16vw, 220px);
+}
+
+.digit-value {
+  font-size: clamp(3rem, 9vw, 10rem);
+}
+
+.digits-container {
+  gap: clamp(12px, 2vw, 32px);
+}

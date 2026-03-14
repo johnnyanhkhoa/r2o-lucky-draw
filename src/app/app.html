@@ -1,4 +1,4 @@
-<div class="page-wrapper">
+<div class="page-wrapper" [class.is-drawing]="!isSetup()">
   <div class="bg-grid"></div>
   <div class="bg-glow glow-1"></div>
   <div class="bg-glow glow-2"></div>
@@ -8,6 +8,7 @@
 
   <div class="main-container">
 
+    <!-- Logo + Title — luôn hiển thị -->
     <div class="logo-section">
       <img src="logo.png" alt="Rent2Own" class="logo" width="340" />
       <div class="anniversary-text">
@@ -17,7 +18,7 @@
       </div>
     </div>
 
-    <!-- Setup -->
+    <!-- Setup: chỉ hiện lúc chưa nhập số -->
     <div class="card" *ngIf="isSetup()">
       <div class="card-glow"></div>
       <h2 class="card-title">Initialize Draw</h2>
@@ -37,8 +38,8 @@
       </div>
     </div>
 
-    <!-- Draw -->
-    <div class="card" *ngIf="!isSetup()">
+    <!-- Draw phase: chỉ hiện digit slots, không có buttons -->
+    <div class="card draw-card" *ngIf="!isSetup() && !showWinner()">
       <div class="card-glow"></div>
 
       <div class="digits-container">
@@ -51,52 +52,29 @@
       </div>
 
       <div class="status-bar">
-        <span *ngIf="currentIndex() === -1 && !isComplete()" class="status-text pulse">
-          ▶ Press ENTER to draw digit 1
+        <span *ngIf="currentIndex() === -1" class="status-text pulse">
+          ▶ Press ENTER to start
         </span>
         <span *ngIf="isSpinning()" class="status-text spin-text">
           ⟳ Drawing digit {{ currentIndex() + 1 }}...
         </span>
-        <span *ngIf="!isSpinning() && currentIndex() >= 0 && currentIndex() < digitCount() - 1 && !isComplete()" class="status-text pulse">
+        <span *ngIf="!isSpinning() && currentIndex() >= 0 && currentIndex() < digitCount() - 1" class="status-text pulse">
           ▶ Press ENTER for digit {{ currentIndex() + 2 }}
         </span>
-        <span *ngIf="isComplete()" class="status-text winner-text">
-          🏆 Winner: #{{ displayDigits().join('') }}
-        </span>
-      </div>
-
-      <div class="controls">
-        <button class="btn btn-enter" (click)="pressEnter()"
-          [disabled]="isSpinning()">
-          <span *ngIf="!isComplete()">ENTER</span>
-          <span *ngIf="isComplete()">NEXT DRAW</span>
-          <span class="btn-glow"></span>
-        </button>
-      </div>
-
-      <div class="action-buttons">
-        <button class="btn btn-secondary" (click)="restart()">↺ Restart</button>
-        <button class="btn btn-danger" (click)="reset()">✕ Full Reset</button>
       </div>
     </div>
 
-    <!-- History -->
-    <div class="history-section" *ngIf="history().length > 0">
-      <h3 class="history-title">— Draw History —</h3>
-      <div class="history-table-wrapper">
-        <table class="history-table">
-          <thead>
-            <tr><th>#</th><th>Number</th></tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let item of history(); let i = index" [class.latest]="i === 0">
-              <td>{{ history().length - i }}</td>
-              <td class="number-cell">{{ item.number }}</td>
-            </tr>
-          </tbody>
-        </table>
+    <!-- Winner overlay — toàn màn hình trừ logo/title -->
+    <div class="winner-overlay" *ngIf="showWinner()">
+      <div class="winner-content">
+        <div class="winner-label">🏆 WINNER</div>
+        <div class="winner-number">{{ displayDigits().join('') }}</div>
+        <div class="winner-hint">Press ENTER to continue</div>
       </div>
     </div>
+
+    <!-- History: chỉ hiện lúc setup (sau khi reset) hoặc ẩn hẳn -->
+    <!-- Ẩn history trên màn hình chính để gọn -->
 
   </div>
 </div>

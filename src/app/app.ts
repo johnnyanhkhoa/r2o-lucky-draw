@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -22,68 +22,120 @@ export class App {
   isSpinning = signal(false);
   isSetup = signal(true);
   isComplete = signal(false);
+  showWinner = signal(false);
   history = signal<DrawResult[]>([]);
 
-  // Plain array — không dùng signal để tránh stale read
   private saved: string[] = [];
   private intervalId = -1;
   private timeoutId = -1;
   private spinStarted = false;
+  private pendingResult = '';
+
+  // ─── Keyboard shortcuts ───────────────────────
+  @HostListener('window:keydown', ['$event'])
+  handleKey(e: KeyboardEvent) {
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      this.pressEnter();
+    }
+
+    // Dùng e.code thay e.key để không bị ảnh hưởng bởi caps lock
+    if (e.code === 'KeyR') {
+      e.preventDefault();
+      this.restart();
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.reset();
+    }
+  }
 
   setEndNumber() {
     const val = this.endNumber();
     const num = parseInt(val);
     if (!val || isNaN(num) || num < 1) return;
-    const str = num.toString(); // đảm bảo là string
-    this.endNumber.set(str);   // lưu lại dạng string
+    const str = num.toString();
+    this.endNumber.set(str);
     const count = str.length;
     this.digitCount.set(count);
     this.displayDigits.set(new Array(count).fill('?'));
     this.saved = new Array(count).fill('');
+    this.pendingResult = '';
     this.currentIndex.set(-1);
     this.isSetup.set(false);
     this.isComplete.set(false);
+    this.showWinner.set(false);
   }
 
-  private getMaxForDigit(next: number): number {
-    const endStr = this.endNumber().toString(); // ép string chắc chắn
-    console.log('endStr:', endStr, '| next:', next, '| saved:', this.saved);
-    for (let i = 0; i < next; i++) {
-      const s = parseInt(this.saved[i]);
-      const e = parseInt(endStr[i]);
-      console.log(`  comparing saved[${i}]=${s} vs endStr[${i}]=${e}`);
-      if (s < e) return 9;
+  private generateValidNumber(): string {
+    const maxNum = parseInt(this.endNumber());
+    const count = this.digitCount();
+    const usedNums = this.history().map(h => parseInt(h.number));
+
+    if (maxNum > 10000) {
+      let attempts = 0;
+      while (attempts < 10000) {
+        const rand = Math.floor(Math.random() * maxNum) + 1;
+        if (!usedNums.includes(rand)) {
+          return rand.toString().padStart(count, '0');
+        }
+        attempts++;
+      }
+      return '';
     }
-    const max = parseInt(endStr[next]);
-    console.log('  maxDigit:', max);
-    return max;
+
+    const available: number[] = [];
+    for (let i = 1; i <= maxNum; i++) {
+      if (!usedNums.includes(i)) available.push(i);
+    }
+    if (available.length === 0) return '';
+
+    const pick = available[Math.floor(Math.random() * available.length)];
+    return pick.toString().padStart(count, '0');
   }
 
   pressEnter() {
+    // Nếu đang show winner → reset về draw mới
+    if (this.showWinner()) {
+      this.showWinner.set(false);
+      this.startNewDraw();
+      return;
+    }
+
     if (this.isSpinning()) return;
-    if (this.isComplete()) { this.startNewDraw(); return; }
+    if (this.isSetup()) return;
 
     const next = this.currentIndex() + 1;
     if (next >= this.digitCount()) return;
 
-    this.spinStarted = false; // reset trước
+    if (next === 0) {
+      this.pendingResult = this.generateValidNumber();
+      if (!this.pendingResult) {
+        alert('Tất cả số đã được quay hết!');
+        return;
+      }
+    }
+
+    this.spinStarted = false;
     this.currentIndex.set(next);
     this.isSpinning.set(true);
 
     this.intervalId = window.setInterval(() => {
-      this.spinStarted = true; // ← bật sau tick đầu tiên
+      this.spinStarted = true;
       const arr = [...this.displayDigits()];
       arr[next] = String(Math.floor(Math.random() * 10));
       this.displayDigits.set(arr);
     }, 80);
 
+    // 5 giây
     this.timeoutId = window.setTimeout(() => {
       window.clearInterval(this.intervalId);
       this.spinStarted = false;
 
-      const maxDigit = this.getMaxForDigit(next);
-      const final = String(Math.floor(Math.random() * (maxDigit + 1)));
-
+      const final = this.pendingResult[next];
       this.saved[next] = final;
 
       const arr = [...this.displayDigits()];
@@ -95,18 +147,14 @@ export class App {
       if (next === this.digitCount() - 1) {
         window.setTimeout(() => this.finalizeDraw(), 200);
       }
-    }, 2000);
+    }, 5000);
   }
 
   finalizeDraw() {
-    console.log('saved array:', this.saved);
-
     const result = this.saved.join('');
     const maxNum = parseInt(this.endNumber());
     const resultInt = parseInt(result);
     const isDuplicate = this.history().some(h => h.number === result);
-
-    console.log('Result:', result, '| resultInt:', resultInt, '| maxNum:', maxNum);
 
     if (resultInt < 1 || resultInt > maxNum || isDuplicate) {
       window.setTimeout(() => this.startNewDraw(), 300);
@@ -114,19 +162,25 @@ export class App {
     }
 
     this.isComplete.set(true);
-    this.history.set([{ number: result, timestamp: new Date() }, ...this.history()]);
+    this.showWinner.set(true);
+    this.history.set([{
+      number: result,
+      timestamp: new Date()
+    }, ...this.history()]);
   }
 
   startNewDraw() {
     window.clearInterval(this.intervalId);
     window.clearTimeout(this.timeoutId);
     this.spinStarted = false;
+    this.pendingResult = '';
     const count = this.digitCount();
     this.saved = new Array(count).fill('');
     this.displayDigits.set(new Array(count).fill('?'));
     this.currentIndex.set(-1);
     this.isComplete.set(false);
     this.isSpinning.set(false);
+    this.showWinner.set(false);
   }
 
   restart() {
@@ -141,10 +195,12 @@ export class App {
     this.digitCount.set(0);
     this.displayDigits.set([]);
     this.saved = [];
+    this.pendingResult = '';
     this.currentIndex.set(-1);
     this.isSetup.set(true);
     this.isComplete.set(false);
     this.isSpinning.set(false);
+    this.showWinner.set(false);
     this.history.set([]);
   }
 
